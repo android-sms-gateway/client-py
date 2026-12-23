@@ -137,6 +137,29 @@ class TestAPIClient:
         assert not any([webhook.id == "webhook_123" for webhook in webhooks])
 
 
+def test_webhook_event_names_byte_exact_in_client():
+    """
+    Pins the new message:* webhook event names and the retained legacy
+    sms:* names byte-exact on the client wire surface (Webhook.asdict).
+    """
+    cases = {
+        WebhookEvent.MESSAGE_SENT: "message:sent",
+        WebhookEvent.MESSAGE_DELIVERED: "message:delivered",
+        WebhookEvent.MESSAGE_FAILED: "message:failed",
+        WebhookEvent.MESSAGE_CANCELLED: "message:cancelled",
+        WebhookEvent.SMS_SENT: "sms:sent",
+        WebhookEvent.SMS_DELIVERED: "sms:delivered",
+        WebhookEvent.SMS_FAILED: "sms:failed",
+        WebhookEvent.SMS_CANCELLED: "sms:cancelled",
+    }
+    for event, raw in cases.items():
+        assert event.value == raw
+        webhook = Webhook(
+            id="webhook_1", url="https://example.com/webhook", event=event
+        )
+        assert webhook.asdict()["event"] == raw
+
+
 class StubHttpClient:
     """
     A minimal HttpClient protocol stub that records post calls and returns a

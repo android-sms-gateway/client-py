@@ -1,4 +1,5 @@
 import json
+import inspect
 import pytest
 import datetime
 
@@ -241,6 +242,81 @@ def test_webhook_asdict():
     }
 
     assert webhook.asdict() == expected_dict
+
+
+def test_webhook_event_message_and_legacy_values_byte_exact():
+    """
+    Pins the canonical message:* webhook event names byte-exact alongside
+    their retained legacy sms:* counterparts (client-go domain_webhooks.go).
+    """
+    assert WebhookEvent.MESSAGE_SENT.value == "message:sent"
+    assert WebhookEvent.MESSAGE_DELIVERED.value == "message:delivered"
+    assert WebhookEvent.MESSAGE_FAILED.value == "message:failed"
+    assert WebhookEvent.MESSAGE_CANCELLED.value == "message:cancelled"
+
+    assert WebhookEvent.SMS_SENT.value == "sms:sent"
+    assert WebhookEvent.SMS_DELIVERED.value == "sms:delivered"
+    assert WebhookEvent.SMS_FAILED.value == "sms:failed"
+    assert WebhookEvent.SMS_CANCELLED.value == "sms:cancelled"
+
+    # Round-trip: raw wire string -> enum -> wire string is byte-exact.
+    for raw in (
+        "message:sent",
+        "message:delivered",
+        "message:failed",
+        "message:cancelled",
+        "sms:sent",
+        "sms:delivered",
+        "sms:failed",
+        "sms:cancelled",
+    ):
+        assert WebhookEvent(raw).value == raw
+
+    # Legacy and new names remain distinct enum members.
+    assert WebhookEvent.SMS_SENT is not WebhookEvent.MESSAGE_SENT
+    assert WebhookEvent.SMS_DELIVERED is not WebhookEvent.MESSAGE_DELIVERED
+    assert WebhookEvent.SMS_FAILED is not WebhookEvent.MESSAGE_FAILED
+    assert WebhookEvent.SMS_CANCELLED is not WebhookEvent.MESSAGE_CANCELLED
+
+
+def test_webhook_from_dict_with_message_event():
+    """
+    Webhook.from_dict accepts a message:* event string and asdict echoes
+    the raw name back byte-exact.
+    """
+    webhook = Webhook.from_dict(
+        {
+            "id": "webhook_1",
+            "url": "https://example.com/webhook",
+            "event": "message:sent",
+        }
+    )
+
+    assert webhook.event is WebhookEvent.MESSAGE_SENT
+    assert webhook.asdict()["event"] == "message:sent"
+
+
+def test_legacy_outgoing_members_carry_deprecated_docstrings():
+    """
+    The 4 legacy outgoing members keep their values and each docstring
+    names its MESSAGE_* replacement (client-go Deprecated markers).
+    """
+    source = inspect.getsource(WebhookEvent)
+    for member, replacement in (
+        ("SMS_SENT", "MESSAGE_SENT"),
+        ("SMS_DELIVERED", "MESSAGE_DELIVERED"),
+        ("SMS_FAILED", "MESSAGE_FAILED"),
+        ("SMS_CANCELLED", "MESSAGE_CANCELLED"),
+    ):
+        start = source.index(member + " = ")
+        end = source.index('"""', start)
+        block = source[start:source.index('"""', end + 3)]
+        assert "Deprecated: Use {} instead.".format(replacement) in block
+
+    assert WebhookEvent.SMS_SENT.value == "sms:sent"
+    assert WebhookEvent.SMS_DELIVERED.value == "sms:delivered"
+    assert WebhookEvent.SMS_FAILED.value == "sms:failed"
+    assert WebhookEvent.SMS_CANCELLED.value == "sms:cancelled"
 
 
 @pytest.mark.parametrize(

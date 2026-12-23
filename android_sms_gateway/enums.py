@@ -23,16 +23,40 @@ class WebhookEvent(enum.Enum):
     """Triggered when a data SMS is received."""
 
     SMS_SENT = "sms:sent"
-    """Triggered when an SMS is sent."""
+    """Triggered when an SMS is sent.
+
+    Deprecated: Use MESSAGE_SENT instead.
+    """
 
     SMS_DELIVERED = "sms:delivered"
-    """Triggered when an SMS is delivered."""
+    """Triggered when an SMS is delivered.
+
+    Deprecated: Use MESSAGE_DELIVERED instead.
+    """
 
     SMS_FAILED = "sms:failed"
-    """Triggered when an SMS processing fails."""
+    """Triggered when an SMS processing fails.
+
+    Deprecated: Use MESSAGE_FAILED instead.
+    """
 
     SMS_CANCELLED = "sms:cancelled"
-    """Triggered when an SMS is cancelled."""
+    """Triggered when an SMS is cancelled.
+
+    Deprecated: Use MESSAGE_CANCELLED instead.
+    """
+
+    MESSAGE_SENT = "message:sent"
+    """Triggered when a message is sent."""
+
+    MESSAGE_DELIVERED = "message:delivered"
+    """Triggered when a message is delivered."""
+
+    MESSAGE_FAILED = "message:failed"
+    """Triggered when message processing fails."""
+
+    MESSAGE_CANCELLED = "message:cancelled"
+    """Triggered when a message is cancelled."""
 
     SYSTEM_PING = "system:ping"
     """Triggered when the device pings the server."""
